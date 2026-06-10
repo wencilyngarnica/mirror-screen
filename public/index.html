@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AetherCast - Offline Screen Mirroring</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" href="logo.png">
+  <!-- PreloadOutfit font for premium typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Skip to Content link for keyboard accessibility -->
+  <a href="#main-content" class="skip-link">Skip to content</a>
+
+  <header class="app-header">
+    <div class="header-container">
+      <div class="logo-area">
+        <img src="logo.png" alt="" class="logo-img" aria-hidden="true">
+        <h1>AetherCast</h1>
+      </div>
+      <div class="header-controls">
+        <button type="button" id="btn-open-manual" class="btn btn-secondary" style="width: auto; padding: 0.4rem 0.8rem; font-size: 0.875rem;">
+          📚 User Manual
+        </button>
+        <div class="status-badge" id="connection-status" role="status" aria-live="polite">
+          <span class="status-dot offline" id="status-dot"></span>
+          <span id="status-text">Connecting to Server...</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="app-container">
+    <!-- Help Instructions (Collapsible) -->
+    <section class="help-sectionCard" aria-labelledby="help-title">
+      <button class="accordion-trigger" id="help-toggle" aria-expanded="false" aria-controls="help-content">
+        <h2 id="help-title">How to Mirror Offline</h2>
+        <span class="accordion-icon" aria-hidden="true">▼</span>
+      </button>
+      <div class="accordion-content" id="help-content" hidden>
+        <ol class="help-list">
+          <li><strong>Connect Devices:</strong> Ensure your PC and mobile device are connected to the same local Wi-Fi network (or mobile hotspot).</li>
+          <li><strong>Open App on Mobile:</strong> Scan the QR code or navigate to the URL shown below in your mobile browser.</li>
+          <li><strong>Bypass SSL Warning:</strong> Since this is a local server, you will see a certificate warning. Click <strong>Advanced</strong> -> <strong>Proceed</strong> (this enables the Secure Context required for sharing).</li>
+          <li><strong>Choose Role:</strong>
+            <ul>
+              <li><strong>To View:</strong> Select "Receiver Mode" on the PC (selected by default).</li>
+              <li><strong>To Mirror:</strong> Click "Cast Screen" on your sender device, or "Cast Camera" to stream your camera.</li>
+            </ul>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Main Grid Dashboard -->
+    <div class="dashboard-grid">
+      <!-- Left Panel: Connection & Control -->
+      <section class="control-panel card" aria-labelledby="controls-heading">
+        <h2 id="controls-heading" class="visually-hidden">Controls & Connection Info</h2>
+        
+        <!-- Connection Address Info -->
+        <div class="connection-info">
+          <h3>Local Connection Addresses</h3>
+          <p class="description">Access AetherCast from other devices on your Wi-Fi network:</p>
+          <ul id="address-list" class="address-list" aria-label="Available local URLs">
+            <li>Loading local network addresses...</li>
+          </ul>
+
+          <div class="qr-container" id="qr-section">
+            <div class="qr-box" id="qr-code-placeholder" aria-label="Scan this QR code to open AetherCast on another device">
+              <!-- QR Code generated here as SVG -->
+              <span class="loading-spinner" aria-hidden="true"></span>
+              <p class="qr-fallback">Generating pairing code...</p>
+            </div>
+            <p class="qr-caption">Scan to connect instantly</p>
+          </div>
+        </div>
+
+        <hr class="panel-divider" aria-hidden="true">
+
+        <!-- Controls Form -->
+        <form id="controls-form" onsubmit="event.preventDefault();">
+          <!-- Mode Picker -->
+          <fieldset class="control-fieldset">
+            <legend class="fieldset-legend">Application Mode</legend>
+            <div class="mode-toggle-group" role="radiogroup" aria-label="Choose role">
+              <label class="mode-label" for="mode-receiver">
+                <input type="radio" name="app-mode" id="mode-receiver" value="receiver" checked>
+                <span class="custom-radio"></span>
+                <span class="label-text">Receiver <small>(View Stream)</small></span>
+              </label>
+              <label class="mode-label" for="mode-sender">
+                <input type="radio" name="app-mode" id="mode-sender" value="sender">
+                <span class="custom-radio"></span>
+                <span class="label-text">Broadcaster <small>(Share Screen/Camera)</small></span>
+              </label>
+            </div>
+          </fieldset>
+
+          <!-- Broadcaster Controls (Hidden when in Receiver mode) -->
+          <div id="sender-controls" class="sender-controls-panel" hidden>
+            <fieldset class="control-fieldset">
+              <legend class="fieldset-legend">Broadcaster Controls</legend>
+              
+              <div class="broadcast-buttons">
+                <button type="button" id="btn-share-screen" class="btn btn-primary" aria-describedby="screen-share-desc">
+                  <span class="btn-icon">📺</span> Share Screen
+                </button>
+                <span id="screen-share-desc" class="visually-hidden">Shares your desktop or window with other connected devices.</span>
+
+                <button type="button" id="btn-share-camera" class="btn btn-secondary" aria-describedby="camera-share-desc">
+                  <span class="btn-icon">📷</span> Share Camera
+                </button>
+                <span id="camera-share-desc" class="visually-hidden">Streams your local camera and microphone.</span>
+              </div>
+
+              <div class="settings-group">
+                <div class="control-item">
+                  <label for="select-quality">Stream Quality</label>
+                  <select id="select-quality" class="select-input">
+                    <option value="high">1080p (60fps) - High Bandwidth</option>
+                    <option value="medium" selected>720p (30fps) - Balanced</option>
+                    <option value="low">480p (15fps) - Low Latency</option>
+                  </select>
+                </div>
+
+                <div class="control-item checkbox-item">
+                  <label for="check-audio" class="checkbox-label">
+                    <input type="checkbox" id="check-audio" checked>
+                    <span class="custom-checkbox"></span>
+                    Include Audio
+                  </label>
+                </div>
+              </div>
+            </fieldset>
+          </div>
+
+          <!-- Receiver Info Panel (Shown when in Receiver mode) -->
+          <div id="receiver-controls" class="receiver-controls-panel">
+            <div class="info-block">
+              <h3>Waiting for Stream</h3>
+              <p>AetherCast is ready to receive. Open this app on another device, choose "Broadcaster" mode, and start sharing your screen or camera.</p>
+              <div class="stats-box" aria-live="polite">
+                <div class="stat-item">
+                  <span class="stat-label">Connected Peers:</span>
+                  <span class="stat-value" id="peer-count">0</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">Latency:</span>
+                  <span class="stat-value" id="network-latency">-- ms</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- Right Panel: Viewport -->
+      <section class="viewport-panel card" aria-labelledby="viewport-heading">
+        <h2 id="viewport-heading" class="visually-hidden">Screen Mirroring Viewport</h2>
+        
+        <div class="video-container" id="video-wrapper">
+          <!-- Placeholder state -->
+          <div class="viewport-placeholder" id="viewport-placeholder">
+            <div class="placeholder-content">
+              <span class="placeholder-icon" aria-hidden="true">📡</span>
+              <p id="placeholder-message">No active broadcast stream</p>
+              <p class="placeholder-subtext">Waiting for a broadcaster to share their screen...</p>
+            </div>
+          </div>
+
+          <!-- Video playback -->
+          <video id="remote-video" autoplay playsinline aria-label="Mirrored Screen Stream"></video>
+          
+          <!-- Fallback canvas for WebSocket frame-by-frame streaming (e.g. mobile Safari/Chrome or fallback mode) -->
+          <canvas id="fallback-canvas" aria-label="Fallback Canvas Stream" hidden></canvas>
+
+          <!-- Floating Viewport Controls -->
+          <div class="viewport-overlay-controls" id="viewport-controls" hidden>
+            <button type="button" id="btn-fullscreen" class="btn btn-icon-only" aria-label="Enter fullscreen">
+              <span class="btn-icon" id="fullscreen-icon">⛶</span>
+            </button>
+            <button type="button" id="btn-audio-toggle" class="btn btn-icon-only" aria-label="Mute sound">
+              <span class="btn-icon" id="audio-icon">🔊</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Live Event Announcer (Screen Reader Only) -->
+    <div id="sr-announcer" class="visually-hidden" role="status" aria-live="assertive"></div>
+  </main>
+
+  <footer class="app-footer">
+    <div class="footer-container">
+      <p>AetherCast &copy; 2026. Made for the wider world. Completely offline.</p>
+      <p><a href="#help-toggle" class="footer-link">Back to Setup Help</a></p>
+    </div>
+  </footer>
+
+  <!-- User Manual Modal Dialog -->
+  <dialog id="manual-dialog" class="manual-modal" aria-labelledby="manual-title">
+    <div class="modal-header">
+      <div class="modal-title-area">
+        <img src="logo.png" alt="" class="logo-img" aria-hidden="true" style="width: 24px; height: 24px; border-radius: 4px;">
+        <h2 id="manual-title">AetherCast User Manual</h2>
+      </div>
+      <button type="button" id="btn-close-manual" class="btn-close" aria-label="Close user manual">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="tab-container">
+        <!-- Accessible Tab List -->
+        <div class="tab-list" role="tablist" aria-label="User Manual Sections">
+          <button role="tab" aria-selected="true" aria-controls="panel-setup" id="tab-setup">🔌 Quick Setup</button>
+          <button role="tab" aria-selected="false" aria-controls="panel-ssl" id="tab-ssl" tabIndex="-1">🔒 Bypassing SSL Warnings</button>
+          <button role="tab" aria-selected="false" aria-controls="panel-usage" id="tab-usage" tabIndex="-1">📺 How to Mirror</button>
+          <button role="tab" aria-selected="false" aria-controls="panel-trouble" id="tab-trouble" tabIndex="-1">⚠️ Troubleshooting</button>
+        </div>
+        
+        <!-- Setup Panel -->
+        <div role="tabpanel" id="panel-setup" aria-labelledby="tab-setup">
+          <h3>Local Network Offline Setup</h3>
+          <p>AetherCast does not require an internet connection. It works completely over your local Wi-Fi router or a mobile hotspot.</p>
+          <ol class="manual-steps">
+            <li><strong>Start the server</strong> on your PC using <code>npm.cmd start</code>.</li>
+            <li>Connect both your PC and your phone/tablet/other PC to the <strong>same Wi-Fi network</strong>.</li>
+            <li>Use the URLs listed under "Local Connection Addresses" or scan the QR code to open the app on other devices.</li>
+          </ol>
+        </div>
+        
+        <!-- SSL Warnings Panel -->
+        <div role="tabpanel" id="panel-ssl" aria-labelledby="tab-ssl" hidden>
+          <h3>🔒 Bypassing Browser SSL Warnings</h3>
+          <p>Because the app runs locally, it generates a self-signed security certificate. Browsers display a warning because the certificate isn't from a paid online authority. <strong>Bypassing this is completely safe</strong> as the server runs locally on your own machine.</p>
+          
+          <div class="browser-guide">
+            <h4>Google Chrome & Microsoft Edge:</h4>
+            <ol>
+              <li>When the warning appears, click the <strong>Advanced</strong> button on the bottom left.</li>
+              <li>Click the link that says <strong>Proceed to [IP Address] (unsafe)</strong>.</li>
+            </ol>
+            
+            <h4>Safari (iOS/macOS):</h4>
+            <ol>
+              <li>Tap <strong>Show Details</strong> at the bottom of the warning page.</li>
+              <li>Tap <strong>visit this website</strong> at the bottom.</li>
+              <li>Confirm by tapping <strong>Visit Website</strong> in the pop-up.</li>
+            </ol>
+            
+            <h4>Mozilla Firefox:</h4>
+            <ol>
+              <li>Click <strong>Advanced...</strong>.</li>
+              <li>Click <strong>Accept the Risk and Continue</strong>.</li>
+            </ol>
+          </div>
+        </div>
+        
+        <!-- How to Mirror Panel -->
+        <div role="tabpanel" id="panel-usage" aria-labelledby="tab-usage" hidden>
+          <h3>Casting and Viewing Streams</h3>
+          <h4>Viewer (Receiver) Mode:</h4>
+          <p>Set your main display PC to **Receiver Mode**. It will wait for incoming streams and display them in the viewport.</p>
+          
+          <h4>Broadcaster Mode:</h4>
+          <p>Set your broadcasting device (e.g., phone or another laptop) to **Broadcaster Mode**:</p>
+          <ul>
+            <li>Click <strong>Share Screen</strong> to share your desktop screen or browser tabs.</li>
+            <li>Click <strong>Share Camera</strong> to stream your live video/audio feed (great for document sharing or presentation camera).</li>
+          </ul>
+        </div>
+        
+        <!-- Troubleshooting Panel -->
+        <div role="tabpanel" id="panel-trouble" aria-labelledby="tab-trouble" hidden>
+          <h3>Common Issues & Fixes</h3>
+          <dl class="faq-list">
+            <dt>Why does screen mirroring fail on Android Chrome?</dt>
+            <dd>Android Chrome does not support native screen mirroring via browser. You can use <strong>Share Camera</strong> instead to cast your phone's camera, or use a desktop PC browser to share screens.</dd>
+            
+            <dt>The page fails to load on my phone</dt>
+            <dd>Ensure your phone and PC are connected to the exact same Wi-Fi. Check if Windows Firewall is blocking Node.js (you may need to allow port 3000 in your Windows Firewall settings).</dd>
+            
+            <dt>Keyboard Navigation Shortcuts</dt>
+            <dd>
+              <ul>
+                <li><code>f</code> or <code>F</code>: Toggle fullscreen on the video player.</li>
+                <li><code>m</code> or <code>M</code>: Mute/unmute streaming audio.</li>
+                <li><code>Esc</code>: Exit fullscreen mode.</li>
+              </ul>
+            </dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Include WebSocket & WebRTC logic -->
+  <script src="app.js"></script>
+</body>
+</html>

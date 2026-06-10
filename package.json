@@ -1,0 +1,16 @@
+{
+  "name": "aethercast",
+  "version": "1.0.0",
+  "description": "Offline Screen Mirroring Application",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "ws": "^8.16.0",
+    "selfsigned": "^2.4.1",
+    "qrcode": "^1.5.3"
+  },
+  "private": true
+}
